@@ -2,19 +2,19 @@
 ext {
     // Fabric Properties
     // check these on https://fabricmc.net/develop
-    minecraft_version = '26.3'
-    loader_version = '0.19.5'
-    loom_version = '1.18-SNAPSHOT'
+    minecraft_version = '26.4.1'
+    loader_version = '0.20.1'
+    loom_version = '1.20.2'
 
     // Mod Properties
-    mod_version = '1.10.0'
+    mod_version = '1.11.0'
     maven_group = 'dev.creesch'
     archives_base_name = 'web-chat'
 
     // Dependencies
-    fabric_version = '0.161.0+26.3'
-    yacl_version = '3.9.7+26.3-fabric'
-    mod_menu_version = '21.0.0-beta.1'
+    fabric_version = '0.170.0+26.4.1'
+    yacl_version = '3.9.12+26.4-fabric'
+    mod_menu_version = '22.0.0-rc.3'
 
     // Generic java dependencies
     javalin_version = '7.3.0'

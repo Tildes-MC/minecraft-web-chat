@@ -20,13 +20,13 @@
         "modmenu": ["dev.creesch.config.ModMenuIntegration"]
     },
     "depends": {
-        "fabricloader": ">=0.19.5",
-        "minecraft": "~26.3",
+        "fabricloader": ">=0.20.1",
+        "minecraft": "~26.4.1",
         "java": ">=25",
         "fabric-api": "*",
-        "yet_another_config_lib_v3": ">=3.9.6+26.3-fabric"
+        "yet_another_config_lib_v3": ">=3.9.12+26.4-fabric"
     },
     "recommends": {
-        "modmenu": ">=21.0.0-beta.1"
+        "modmenu": ">=22.0.0-rc.3"
     }
 }
