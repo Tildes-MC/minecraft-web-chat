@@ -22,7 +22,7 @@ Web chat is a **client only** mod that gives you access to the Minecraft chat of
 # Availability 
 
 - Minecraft version:
-  - 26.4.1 supported by Web Chat v1.11.0+
+  - 26.4.1 and 26.4 supported by Web Chat v1.11.0+
   - 26.3 supported by Web Chat v1.10.0
   - 26.2 supported by Web Chat v1.9.0, v1.9.1
   - 26.1 supported by Web Chat v1.7.0, v1.8.0
