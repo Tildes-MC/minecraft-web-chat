@@ -595,6 +595,18 @@ const COMPONENT_FORMATTING_TESTS = [
         '<span>Existing Translation</span>',
     ],
     [
+        'fallback used when translation is the key itself',
+        { translate: 'missing.key', fallback: 'Fallback Text' },
+        { 'missing.key': 'missing.key' },
+        '<span>Fallback Text</span>',
+    ],
+    [
+        'fallback with params',
+        { translate: 'missing.key', fallback: 'Hi %s', with: ['Steve'] },
+        { 'missing.key': 'missing.key' },
+        '<span>Hi Steve</span>',
+    ],
+    [
         'empty fallback used when translation key missing',
         { translate: 'missing.key', fallback: '' },
         {},

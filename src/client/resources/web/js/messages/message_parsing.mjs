@@ -1276,10 +1276,12 @@ function formatTranslation(key, args, translations, fallback) {
         });
     }
 
-    const template = translations[key];
-    if (!template) {
+    // The mod sends the key itself as the translation when it has none.
+    let template = translations[key];
+    if (!template || template === key) {
         console.warn(`Missing translation for key: ${key}`);
-        return [document.createTextNode(fallback ?? key)];
+        // Like a translation, a fallback can contain placeholders.
+        template = fallback ?? key;
     }
 
     try {
