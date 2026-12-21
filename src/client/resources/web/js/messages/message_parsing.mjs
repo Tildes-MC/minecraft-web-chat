@@ -1152,7 +1152,7 @@ function colorizeText(text) {
 function numberedSubstitution(template, args, translations) {
     /** @type {(Element | Text)[]} */
     const result = [];
-    const regex = /%(\d+)\$s/g;
+    const regex = /%(?:(\d+)\$s|%)/g;
     let lastIndex = 0;
     let match = regex.exec(template);
 
@@ -1164,9 +1164,16 @@ function numberedSubstitution(template, args, translations) {
             );
         }
 
+        if (match[0] === '%%') {
+            result.push(document.createTextNode('%'));
+            lastIndex = regex.lastIndex;
+            match = regex.exec(template);
+            continue;
+        }
+
         const index = parseInt(/** @type {string} */ (match[1])) - 1;
         const value = args[index];
-        if (!value) {
+        if (value === undefined) {
             console.warn(
                 `Missing argument ${index} for template "${template}"`,
             );
@@ -1201,7 +1208,7 @@ function numberedSubstitution(template, args, translations) {
 function simpleSubstitution(template, args, translations) {
     /** @type {(Element | Text)[]} */
     const result = [];
-    const regex = /%s/g;
+    const regex = /%[s%]/g;
     /** Index into template */
     let lastIndex = 0;
 
@@ -1217,8 +1224,15 @@ function simpleSubstitution(template, args, translations) {
             );
         }
 
+        if (match[0] === '%%') {
+            result.push(document.createTextNode('%'));
+            lastIndex = regex.lastIndex;
+            match = regex.exec(template);
+            continue;
+        }
+
         const value = args[index++];
-        if (!value) {
+        if (value === undefined) {
             console.warn(
                 `Missing argument ${index} for template "${template}"`,
             );

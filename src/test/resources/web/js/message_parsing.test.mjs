@@ -653,6 +653,37 @@ const COMPONENT_FORMATTING_TESTS = [
         '<span>Unknown ID: 42</span>',
     ],
 
+    [
+        'translation with zero and empty params',
+        { translate: 'key', with: [0, ''] },
+        { key: 'a %s b %s c' },
+        '<span>a 0 b  c</span>',
+    ],
+    [
+        'numbered translation with zero param',
+        { translate: 'key', with: ['x', 0] },
+        { key: '%2$s %1$s' },
+        '<span>0 x</span>',
+    ],
+    [
+        'translation with missing param',
+        { translate: 'key' },
+        { key: 'a %s' },
+        '<span>a %s</span>',
+    ],
+    [
+        'translation with escaped percent sign',
+        { translate: 'key', with: [50] },
+        { key: '%s%% done, %%s' },
+        '<span>50% done, %s</span>',
+    ],
+    [
+        'numbered translation with escaped percent sign',
+        { translate: 'key', with: [50] },
+        { key: '%1$s%% done' },
+        '<span>50% done</span>',
+    ],
+
     // Hover events
     [
         'hover text',
