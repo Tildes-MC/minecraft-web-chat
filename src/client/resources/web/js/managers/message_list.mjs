@@ -55,6 +55,10 @@ class MessageList {
 
     #isLoadingHistory = false;
 
+    // Cursor for the next "load older" request, null when no more remains.
+    /** @type {number | null} */
+    #oldestMessageTimestamp = null;
+
     // When loading the most recent history (no `before` cursor) we want to end
     // up pinned to the newest message. When loading older history triggered by
     // scrolling up we instead keep the viewport stable.
@@ -138,10 +142,9 @@ class MessageList {
     handleHistoryMetaData(message) {
         this.#isLoadingHistory = false;
         this.#historyLoaderElement.style.display = 'none';
-        this.#historyLoaderElement.dataset['oldestMessageTimestamp'] = message
-            .payload.moreHistoryAvailable
-            ? message.payload.oldestMessageTimestamp.toString()
-            : '';
+        this.#oldestMessageTimestamp = message.payload.moreHistoryAvailable
+            ? message.payload.oldestMessageTimestamp
+            : null;
     }
 
     /**
@@ -155,7 +158,7 @@ class MessageList {
         // connection was lost.
         this.#isLoadingHistory = false;
         this.#historyLoaderElement.style.display = 'none';
-        this.#historyLoaderElement.dataset['oldestMessageTimestamp'] = '';
+        this.#oldestMessageTimestamp = null;
 
         this.#messagesElement
             .querySelectorAll('.message')
@@ -206,19 +209,12 @@ class MessageList {
      * Load more history if the user has scrolled near the top and more remains.
      */
     #checkScrollAndLoadHistory() {
-        if (this.#isLoadingHistory) {
-            return;
-        }
-
-        const maybeTimestamp = Number(
-            this.#historyLoaderElement.dataset['oldestMessageTimestamp'] ?? '',
-        );
-        if (!isFinite(maybeTimestamp)) {
+        if (this.#isLoadingHistory || this.#oldestMessageTimestamp === null) {
             return;
         }
 
         if (this.#messagesElement.scrollTop <= HISTORY_LOAD_THRESHOLD) {
-            this.#requestHistory(maybeTimestamp);
+            this.#requestHistory(this.#oldestMessageTimestamp);
         }
     }
 
