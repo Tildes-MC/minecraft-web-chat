@@ -344,8 +344,9 @@ function sendChatMessage() {
         return;
     }
 
+    // Commands are never wrapped in a direct message.
     const player = directMessageManager.getPlayer();
-    if (player) {
+    if (player && !message.startsWith('/')) {
         message = `/w ${player.playerName} ${message}`;
     }
 

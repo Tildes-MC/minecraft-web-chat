@@ -1554,7 +1554,9 @@ function handleRunCommand(event, command) {
         querySelectorWithAssertion('#message-input')
     );
 
-    chatInputElement.value = command;
+    // Minecraft treats the leading slash as optional and always runs a command.
+    // Without it the text would be sent as a public chat message.
+    chatInputElement.value = command.startsWith('/') ? command : `/${command}`;
     chatInputElement.focus();
 
     chatInputElement.dispatchEvent(
