@@ -260,11 +260,16 @@ public class WebsocketMessageBuilder {
             historyMessages.remove(requestedLimit);
         }
 
-        // Get oldest timestamp
-        int lastIndex = historyMessages.size() - 1;
-        long oldestTimestamp = historyMessages.isEmpty()
-            ? 0L
-            : historyMessages.get(lastIndex).getTimestamp();
+        // Get the oldest message, used as the cursor for the next request
+        long oldestTimestamp = 0L;
+        String oldestMessageId = null;
+        if (!historyMessages.isEmpty()) {
+            WebsocketJsonMessage oldest = historyMessages.getLast();
+            oldestTimestamp = oldest.getTimestamp();
+            if (oldest.getPayload() instanceof ChatMessagePayload payload) {
+                oldestMessageId = payload.getUuid();
+            }
+        }
 
         // Explicitly use UTC time for consistency across different timezones
         long timestamp = Instant.now(Clock.systemUTC()).toEpochMilli();
@@ -276,6 +281,7 @@ public class WebsocketMessageBuilder {
             timestamp,
             serverInfo,
             oldestTimestamp,
+            oldestMessageId,
             moreHistoryAvailable,
             minecraftVersion,
             WebchatClient.getModVersion()

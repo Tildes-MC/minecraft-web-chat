@@ -77,12 +77,12 @@ sidebarToggleElement.addEventListener('click', () => {
 
 // History requests need a server to target, so the message list delegates the
 // actual send back to us here.
-messageList.init((limit, before) => {
+messageList.init((limit, before, beforeId) => {
     const serverId = serverInfo.getId();
     if (!serverId) {
         return false;
     }
-    sendWebsocketMessage('history', { serverId, limit, before });
+    sendWebsocketMessage('history', { serverId, limit, before, beforeId });
     return true;
 });
 
@@ -289,7 +289,8 @@ function connect() {
  * @typedef {Object} HistoryRequest
  * @property {string} serverId - Unix timestamp
  * @property {number} limit - Number of messages to return
- * @property {number} [before] - Message ID to fetch history before
+ * @property {number} [before] - Timestamp of the message to fetch history before
+ * @property {string} [beforeId] - ID of the message to fetch history before
  */
 
 /**

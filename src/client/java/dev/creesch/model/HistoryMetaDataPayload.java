@@ -8,5 +8,6 @@ import lombok.Data;
 public class HistoryMetaDataPayload {
 
     private long oldestMessageTimestamp;
+    private String oldestMessageId;
     boolean moreHistoryAvailable;
 }

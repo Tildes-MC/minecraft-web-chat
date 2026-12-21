@@ -31,5 +31,7 @@ public class IncomingWebsocketJsonMessage {
         private int limit;
 
         private Long before; // Optional field, can be null
+
+        private String beforeId; // Optional field, id of the message sent at `before`
     }
 }

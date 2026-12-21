@@ -215,7 +215,8 @@ public class WebInterface {
                     historyMessages = messageRepository.getMessages(
                         historyPayload.getServerId(),
                         moreHistoryRequestedLimit,
-                        historyPayload.getBefore()
+                        historyPayload.getBefore(),
+                        historyPayload.getBeforeId()
                     );
                 } else {
                     historyMessages = messageRepository.getMessages(

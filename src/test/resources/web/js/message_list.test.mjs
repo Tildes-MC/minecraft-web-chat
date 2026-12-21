@@ -30,7 +30,11 @@ function receiveMetaData(moreHistoryAvailable) {
         server: { name: 'Server', identifier: 'server' },
         minecraftVersion: '',
         modVersion: '',
-        payload: { oldestMessageTimestamp: 5, moreHistoryAvailable },
+        payload: {
+            oldestMessageTimestamp: 5,
+            oldestMessageId: 'oldest',
+            moreHistoryAvailable,
+        },
     });
 }
 
@@ -43,7 +47,7 @@ async function scrollToTop() {
 test('scrolling to the top loads older history', async () => {
     receiveMetaData(true);
     await scrollToTop();
-    expect(requestHistory).toHaveBeenCalledExactlyOnceWith(50, 5);
+    expect(requestHistory).toHaveBeenCalledExactlyOnceWith(50, 5, 'oldest');
 });
 
 test('scrolling to the top does nothing without older history', async () => {
