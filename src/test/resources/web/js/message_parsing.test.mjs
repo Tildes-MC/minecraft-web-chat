@@ -595,6 +595,18 @@ const COMPONENT_FORMATTING_TESTS = [
         '<span>Existing Translation</span>',
     ],
     [
+        'fallback used when translation is the key itself',
+        { translate: 'missing.key', fallback: 'Fallback Text' },
+        { 'missing.key': 'missing.key' },
+        '<span>Fallback Text</span>',
+    ],
+    [
+        'fallback with params',
+        { translate: 'missing.key', fallback: 'Hi %s', with: ['Steve'] },
+        { 'missing.key': 'missing.key' },
+        '<span>Hi Steve</span>',
+    ],
+    [
         'empty fallback used when translation key missing',
         { translate: 'missing.key', fallback: '' },
         {},
@@ -639,6 +651,37 @@ const COMPONENT_FORMATTING_TESTS = [
         { translate: 'argument.id.unknown', with: [42] },
         { 'argument.id.unknown': 'Unknown ID: %s' },
         '<span>Unknown ID: 42</span>',
+    ],
+
+    [
+        'translation with zero and empty params',
+        { translate: 'key', with: [0, ''] },
+        { key: 'a %s b %s c' },
+        '<span>a 0 b  c</span>',
+    ],
+    [
+        'numbered translation with zero param',
+        { translate: 'key', with: ['x', 0] },
+        { key: '%2$s %1$s' },
+        '<span>0 x</span>',
+    ],
+    [
+        'translation with missing param',
+        { translate: 'key' },
+        { key: 'a %s' },
+        '<span>a %s</span>',
+    ],
+    [
+        'translation with escaped percent sign',
+        { translate: 'key', with: [50] },
+        { key: '%s%% done, %%s' },
+        '<span>50% done, %s</span>',
+    ],
+    [
+        'numbered translation with escaped percent sign',
+        { translate: 'key', with: [50] },
+        { key: '%1$s%% done' },
+        '<span>50% done</span>',
     ],
 
     // Hover events

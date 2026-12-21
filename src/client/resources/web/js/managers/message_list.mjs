@@ -17,7 +17,8 @@ import {
  * Sends a history request to the server.
  * @callback RequestHistoryFromServer
  * @param {number} limit - Number of messages to fetch.
- * @param {number} [before] - Fetch messages older than this timestamp.
+ * @param {number} [before] - Timestamp of the message to fetch history before.
+ * @param {string} [beforeId] - ID of the message to fetch history before.
  * @returns {boolean} Whether the request was actually sent (false when there is
  *     no server to request from).
  */
@@ -54,6 +55,10 @@ class MessageList {
     #displayedIds = new Set();
 
     #isLoadingHistory = false;
+
+    // Cursor for the next "load older" request, null when no more remains.
+    /** @type {{ timestamp: number, id: string | undefined } | null} */
+    #oldestMessage = null;
 
     // When loading the most recent history (no `before` cursor) we want to end
     // up pinned to the newest message. When loading older history triggered by
@@ -98,7 +103,7 @@ class MessageList {
      * (re)joining a server.
      */
     requestRecentHistory() {
-        this.#requestHistory(undefined);
+        this.#requestHistory();
     }
 
     /**
@@ -138,10 +143,12 @@ class MessageList {
     handleHistoryMetaData(message) {
         this.#isLoadingHistory = false;
         this.#historyLoaderElement.style.display = 'none';
-        this.#historyLoaderElement.dataset['oldestMessageTimestamp'] = message
-            .payload.moreHistoryAvailable
-            ? message.payload.oldestMessageTimestamp.toString()
-            : '';
+        this.#oldestMessage = message.payload.moreHistoryAvailable
+            ? {
+                  timestamp: message.payload.oldestMessageTimestamp,
+                  id: message.payload.oldestMessageId,
+              }
+            : null;
     }
 
     /**
@@ -151,8 +158,11 @@ class MessageList {
     clear() {
         console.log('clearing history.');
         this.#displayedIds.clear();
+        // The response to a pending request may never arrive, e.g. when the
+        // connection was lost.
+        this.#isLoadingHistory = false;
         this.#historyLoaderElement.style.display = 'none';
-        this.#historyLoaderElement.dataset['oldestMessageTimestamp'] = '';
+        this.#oldestMessage = null;
 
         this.#messagesElement
             .querySelectorAll('.message')
@@ -163,7 +173,7 @@ class MessageList {
      * Request a page of history. Without a `before` cursor this fetches the
      * newest messages and pins to the bottom; with one it loads older messages
      * while keeping the viewport stable.
-     * @param {number} [before]
+     * @param {{ timestamp: number, id: string | undefined }} [before]
      */
     #requestHistory(before) {
         if (this.#isLoadingHistory) {
@@ -174,7 +184,11 @@ class MessageList {
         // The send (serverId lookup + websocket) lives with the owner. It
         // returns false when there is no server, in which case we stay idle.
         const sent =
-            this.#requestHistoryFromServer?.(HISTORY_LIMIT, before) ?? false;
+            this.#requestHistoryFromServer?.(
+                HISTORY_LIMIT,
+                before?.timestamp,
+                before?.id,
+            ) ?? false;
         if (!sent) {
             return;
         }
@@ -203,19 +217,12 @@ class MessageList {
      * Load more history if the user has scrolled near the top and more remains.
      */
     #checkScrollAndLoadHistory() {
-        if (this.#isLoadingHistory) {
-            return;
-        }
-
-        const maybeTimestamp = Number(
-            this.#historyLoaderElement.dataset['oldestMessageTimestamp'] ?? '',
-        );
-        if (!isFinite(maybeTimestamp)) {
+        if (this.#isLoadingHistory || this.#oldestMessage === null) {
             return;
         }
 
         if (this.#messagesElement.scrollTop <= HISTORY_LOAD_THRESHOLD) {
-            this.#requestHistory(maybeTimestamp);
+            this.#requestHistory(this.#oldestMessage);
         }
     }
 

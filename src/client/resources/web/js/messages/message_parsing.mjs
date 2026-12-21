@@ -1152,7 +1152,7 @@ function colorizeText(text) {
 function numberedSubstitution(template, args, translations) {
     /** @type {(Element | Text)[]} */
     const result = [];
-    const regex = /%(\d+)\$s/g;
+    const regex = /%(?:(\d+)\$s|%)/g;
     let lastIndex = 0;
     let match = regex.exec(template);
 
@@ -1164,9 +1164,16 @@ function numberedSubstitution(template, args, translations) {
             );
         }
 
+        if (match[0] === '%%') {
+            result.push(document.createTextNode('%'));
+            lastIndex = regex.lastIndex;
+            match = regex.exec(template);
+            continue;
+        }
+
         const index = parseInt(/** @type {string} */ (match[1])) - 1;
         const value = args[index];
-        if (!value) {
+        if (value === undefined) {
             console.warn(
                 `Missing argument ${index} for template "${template}"`,
             );
@@ -1201,7 +1208,7 @@ function numberedSubstitution(template, args, translations) {
 function simpleSubstitution(template, args, translations) {
     /** @type {(Element | Text)[]} */
     const result = [];
-    const regex = /%s/g;
+    const regex = /%[s%]/g;
     /** Index into template */
     let lastIndex = 0;
 
@@ -1217,8 +1224,15 @@ function simpleSubstitution(template, args, translations) {
             );
         }
 
+        if (match[0] === '%%') {
+            result.push(document.createTextNode('%'));
+            lastIndex = regex.lastIndex;
+            match = regex.exec(template);
+            continue;
+        }
+
         const value = args[index++];
-        if (!value) {
+        if (value === undefined) {
             console.warn(
                 `Missing argument ${index} for template "${template}"`,
             );
@@ -1276,10 +1290,12 @@ function formatTranslation(key, args, translations, fallback) {
         });
     }
 
-    const template = translations[key];
-    if (!template) {
+    // The mod sends the key itself as the translation when it has none.
+    let template = translations[key];
+    if (!template || template === key) {
         console.warn(`Missing translation for key: ${key}`);
-        return [document.createTextNode(fallback ?? key)];
+        // Like a translation, a fallback can contain placeholders.
+        template = fallback ?? key;
     }
 
     try {
@@ -1440,12 +1456,10 @@ function handleOpenUrl(event, url) {
         return;
     }
 
-    const target = event.target;
-    if (!(target instanceof HTMLAnchorElement)) {
-        return;
-    }
-
-    if (target.textContent === url) {
+    // Not event.target, which is a nested element when the link text is styled
+    // or comes from a child component.
+    const link = /** @type {HTMLAnchorElement} */ (event.currentTarget);
+    if (link.textContent === url) {
         // Perform default behavior (open in new tab)
         return;
     }
@@ -1556,7 +1570,9 @@ function handleRunCommand(event, command) {
         querySelectorWithAssertion('#message-input')
     );
 
-    chatInputElement.value = command;
+    // Minecraft treats the leading slash as optional and always runs a command.
+    // Without it the text would be sent as a public chat message.
+    chatInputElement.value = command.startsWith('/') ? command : `/${command}`;
     chatInputElement.focus();
 
     chatInputElement.dispatchEvent(
