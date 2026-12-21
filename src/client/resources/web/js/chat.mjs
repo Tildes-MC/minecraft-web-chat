@@ -105,6 +105,12 @@ messageSendButtonElement.addEventListener('click', () => {
 chatInputElement.focus();
 
 chatInputElement.addEventListener('keydown', function (e) {
+    // Keys pressed while composing text belong to the input method. Safari ends
+    // the composition before this event, but still reports key code 229.
+    if (e.isComposing || e.keyCode === 229) {
+        return;
+    }
+
     setChatInputError(false);
 
     if (tabListManager.visible()) {

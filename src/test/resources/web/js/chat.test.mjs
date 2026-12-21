@@ -98,3 +98,11 @@ test('message is only cleared from the input once sent', () => {
     expect(sentPayloads()).toEqual(['hi']);
     expect(input.value).toBe('');
 });
+
+test('enter does not send while composing text', () => {
+    input.value = 'にほん';
+    pressEnter({ isComposing: true });
+    pressEnter({ keyCode: 229 });
+    expect(sentPayloads()).toEqual([]);
+    expect(input.value).toBe('にほん');
+});
