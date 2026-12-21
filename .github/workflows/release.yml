@@ -54,7 +54,7 @@ jobs:
                   github-token: ${{ secrets.GITHUB_TOKEN }}
                   modrinth-id: web-chat
                   modrinth-token: ${{ secrets.MODRINTH_TOKEN }}
-                  curseforge-id: ${{ vars.CURSEFORGE_ID }}
+                  curseforge-id: 1167789
                   curseforge-token: ${{ secrets.CURSEFORGE_TOKEN }}
                   # Listed here because YACL's mod id is not its project slug
                   dependencies: |
