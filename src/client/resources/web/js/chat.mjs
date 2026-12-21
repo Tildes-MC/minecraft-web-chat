@@ -82,8 +82,12 @@ messageList.init((limit, before, beforeId) => {
     if (!serverId) {
         return false;
     }
-    sendWebsocketMessage('history', { serverId, limit, before, beforeId });
-    return true;
+    return sendWebsocketMessage('history', {
+        serverId,
+        limit,
+        before,
+        beforeId,
+    });
 });
 
 setupQrButton();
@@ -297,12 +301,13 @@ function connect() {
  * Send a message back to minecraft.
  * @param {'chat' | 'history' } type
  * @param {string | HistoryRequest} payload
+ * @returns {boolean} Whether the message was sent.
  */
 function sendWebsocketMessage(type, payload) {
     if (ws?.readyState !== WebSocket.OPEN) {
         console.log('WebSocket is not connected');
         updateConnectionStatus('disconnected');
-        return;
+        return false;
     }
 
     ws.send(
@@ -311,6 +316,7 @@ function sendWebsocketMessage(type, payload) {
             payload,
         }),
     );
+    return true;
 }
 
 /**
@@ -360,7 +366,10 @@ function sendChatMessage() {
 
     console.log(`Sending chat message: ${message}`);
 
-    sendWebsocketMessage('chat', message);
+    if (!sendWebsocketMessage('chat', message)) {
+        // Keep the message so it can be sent after reconnecting.
+        return;
+    }
     chatInputElement.value = '';
 
     // Keep focus on input to prevent keyboard from disappearing on mobile

@@ -85,3 +85,16 @@ test('run_command is not whispered to the direct message recipient', () => {
     clickRunCommand('/me waves');
     expect(sentPayloads()).toEqual(['/me waves']);
 });
+
+test('message is only cleared from the input once sent', () => {
+    input.value = 'hi';
+    socket.readyState = 3; // CLOSED
+    pressEnter();
+    expect(sentPayloads()).toEqual([]);
+    expect(input.value).toBe('hi');
+
+    socket.readyState = FakeWebSocket.OPEN;
+    pressEnter();
+    expect(sentPayloads()).toEqual(['hi']);
+    expect(input.value).toBe('');
+});
