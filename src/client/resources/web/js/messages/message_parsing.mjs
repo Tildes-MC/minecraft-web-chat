@@ -1440,12 +1440,10 @@ function handleOpenUrl(event, url) {
         return;
     }
 
-    const target = event.target;
-    if (!(target instanceof HTMLAnchorElement)) {
-        return;
-    }
-
-    if (target.textContent === url) {
+    // Not event.target, which is a nested element when the link text is styled
+    // or comes from a child component.
+    const link = /** @type {HTMLAnchorElement} */ (event.currentTarget);
+    if (link.textContent === url) {
         // Perform default behavior (open in new tab)
         return;
     }
