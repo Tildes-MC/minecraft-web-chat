@@ -292,6 +292,7 @@ class PlayerList {
 
         player.element.remove(); // Remove the element from the DOM.
         this.#players.delete(playerId); // Remove the player from the map.
+        directMessageManager.handlePlayerRemoved(playerId);
     }
 
     /**
