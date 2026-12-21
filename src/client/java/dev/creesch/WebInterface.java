@@ -302,39 +302,11 @@ public class WebInterface {
                 // If minecraft is connected to a server the client needs to know.
                 // Client should never be null, but again better safe than sorry.
                 Minecraft client = Minecraft.getInstance();
-                if (client == null || client.level == null) {
+                if (client == null) {
                     return;
                 }
-                // Got a world, use JOIN state to communicate this
-                WebsocketJsonMessage joinMessage =
-                    WebsocketMessageBuilder.createConnectionStateMessage(
-                        WebsocketJsonMessage.ServerConnectionStates.JOIN
-                    );
-                String jsonJoinMessage = gson.toJson(joinMessage);
-
-                // Even though the client will receive the player list shortly anyway. It will be with a noticable delay.
-                // So on connect make sure the list is send immediatly.
-                WebsocketJsonMessage playerListMessage =
-                    WebsocketMessageBuilder.createPlayerList(client);
-                String jsonPlayerListMessage =
-                    playerListMessage == null
-                        ? null
-                        : gson.toJson(playerListMessage);
-
-                try {
-                    ctx.send(jsonJoinMessage);
-                    if (jsonPlayerListMessage != null) {
-                        ctx.send(jsonPlayerListMessage);
-                    }
-                } catch (Exception e) {
-                    LOGGER.info(jsonJoinMessage);
-                    LOGGER.info(jsonPlayerListMessage);
-                    LOGGER.warn(
-                        "Failed to send JOIN or PlayerList message to connection: {}",
-                        ctx.session.getRemoteSocketAddress(),
-                        e
-                    );
-                }
+                // The world and player list may only be read on the game thread.
+                client.execute(() -> sendCurrentState(ctx, client));
             });
 
             ws.onClose((ctx) -> {
@@ -375,6 +347,44 @@ public class WebInterface {
                 removeConnection(ctx);
             });
         });
+    }
+
+    /**
+     * Sends the connection state and player list to a new connection if minecraft is connected to a server.
+     * Must be called on the game thread.
+     *
+     * @param ctx The WebSocket context of the new connection.
+     * @param client The Minecraft client instance.
+     */
+    private void sendCurrentState(WsContext ctx, Minecraft client) {
+        if (client.level == null) {
+            return;
+        }
+
+        try {
+            // Got a world, use JOIN state to communicate this
+            ctx.send(
+                gson.toJson(
+                    WebsocketMessageBuilder.createConnectionStateMessage(
+                        WebsocketJsonMessage.ServerConnectionStates.JOIN
+                    )
+                )
+            );
+
+            // Even though the client will receive the player list shortly anyway. It will be with a noticable delay.
+            // So on connect make sure the list is send immediatly.
+            WebsocketJsonMessage playerListMessage =
+                WebsocketMessageBuilder.createPlayerList(client);
+            if (playerListMessage != null) {
+                ctx.send(gson.toJson(playerListMessage));
+            }
+        } catch (Exception e) {
+            LOGGER.warn(
+                "Failed to send JOIN or PlayerList message to connection: {}",
+                ctx.session.getRemoteSocketAddress(),
+                e
+            );
+        }
     }
 
     /**
