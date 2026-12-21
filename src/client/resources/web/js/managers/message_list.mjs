@@ -151,6 +151,9 @@ class MessageList {
     clear() {
         console.log('clearing history.');
         this.#displayedIds.clear();
+        // The response to a pending request may never arrive, e.g. when the
+        // connection was lost.
+        this.#isLoadingHistory = false;
         this.#historyLoaderElement.style.display = 'none';
         this.#historyLoaderElement.dataset['oldestMessageTimestamp'] = '';
 
