@@ -49,3 +49,18 @@ test('unsent draft stays a whisper when the recipient leaves', () => {
     playerList.updatePlayerList([]);
     expect(input.value).toBe('/w Bob secret');
 });
+
+test('changed display name is shown immediately', () => {
+    playerList.updatePlayerList([player('Bob')]);
+    playerList.updatePlayerList([player('Bob', '[AFK] Bob')]);
+    expect(document.querySelector('.player-name')?.textContent).toBe(
+        '[AFK] Bob',
+    );
+});
+
+test('unchanged players are not redrawn', () => {
+    playerList.updatePlayerList([player('Bob')]);
+    const name = document.querySelector('.player-name')?.firstChild;
+    playerList.updatePlayerList([player('Bob')]);
+    expect(document.querySelector('.player-name')?.firstChild).toBe(name);
+});
