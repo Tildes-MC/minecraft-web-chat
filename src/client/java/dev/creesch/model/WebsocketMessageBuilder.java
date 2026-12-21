@@ -155,6 +155,12 @@ public class WebsocketMessageBuilder {
         }
 
         for (String pingKeyword : config.pingKeywords) {
+            // New entries in the config screen start out blank, which would
+            // match almost any message.
+            if (pingKeyword.isBlank()) {
+                continue;
+            }
+
             if (pingPattern(pingKeyword).matcher(messageString).find()) {
                 return true;
             }
