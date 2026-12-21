@@ -320,6 +320,11 @@ public class WebInterface {
             });
 
             ws.onMessage((ctx) -> {
+                // Closing a rejected connection isn't immediate, messages can still arrive.
+                if (!connections.contains(ctx)) {
+                    return;
+                }
+
                 // Client input is untrusted. An uncaught exception here makes Javalin close the session.
                 try {
                     handleReceivedMessages(ctx);
