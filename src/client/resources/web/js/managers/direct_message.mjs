@@ -82,6 +82,31 @@ class DirectMessageManager {
         this.#clearButton.style.display = 'none';
         this.#clearButton.title = '';
     }
+
+    /**
+     * Stop messaging a player that is no longer on the server. An unsent draft
+     * is turned into an explicit whisper so it can't end up in public chat.
+     * @param {string} playerId
+     */
+    handlePlayerRemoved(playerId) {
+        const player = this.#currentPlayer;
+        if (player?.playerId !== playerId) {
+            return;
+        }
+
+        const draft = this.#chatInputElement.value;
+        if (draft.trim() && !draft.startsWith('/')) {
+            // Keeps the text cursor where it is relative to the draft.
+            this.#chatInputElement.setRangeText(
+                `/w ${player.playerName} `,
+                0,
+                0,
+                'preserve',
+            );
+        }
+
+        this.clearPlayer();
+    }
 }
 
 // Create and export a singleton instance

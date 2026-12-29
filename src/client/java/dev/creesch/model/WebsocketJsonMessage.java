@@ -110,6 +110,7 @@ public class WebsocketJsonMessage {
         long timestamp,
         ChatServerInfo server,
         long oldestMessageTimestamp,
+        String oldestMessageId,
         boolean moreHistoryAvailable,
         String minecraftVersion,
         String modVersion
@@ -118,6 +119,7 @@ public class WebsocketJsonMessage {
             HistoryMetaDataPayload.builder()
                 .moreHistoryAvailable(moreHistoryAvailable)
                 .oldestMessageTimestamp(oldestMessageTimestamp)
+                .oldestMessageId(oldestMessageId)
                 .build();
 
         return new WebsocketJsonMessage(

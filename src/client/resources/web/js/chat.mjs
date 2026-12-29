@@ -77,13 +77,17 @@ sidebarToggleElement.addEventListener('click', () => {
 
 // History requests need a server to target, so the message list delegates the
 // actual send back to us here.
-messageList.init((limit, before) => {
+messageList.init((limit, before, beforeId) => {
     const serverId = serverInfo.getId();
     if (!serverId) {
         return false;
     }
-    sendWebsocketMessage('history', { serverId, limit, before });
-    return true;
+    return sendWebsocketMessage('history', {
+        serverId,
+        limit,
+        before,
+        beforeId,
+    });
 });
 
 setupQrButton();
@@ -101,6 +105,12 @@ messageSendButtonElement.addEventListener('click', () => {
 chatInputElement.focus();
 
 chatInputElement.addEventListener('keydown', function (e) {
+    // Keys pressed while composing text belong to the input method. Safari ends
+    // the composition before this event, but still reports key code 229.
+    if (e.isComposing || e.keyCode === 229) {
+        return;
+    }
+
     setChatInputError(false);
 
     if (tabListManager.visible()) {
@@ -289,19 +299,21 @@ function connect() {
  * @typedef {Object} HistoryRequest
  * @property {string} serverId - Unix timestamp
  * @property {number} limit - Number of messages to return
- * @property {number} [before] - Message ID to fetch history before
+ * @property {number} [before] - Timestamp of the message to fetch history before
+ * @property {string} [beforeId] - ID of the message to fetch history before
  */
 
 /**
  * Send a message back to minecraft.
  * @param {'chat' | 'history' } type
  * @param {string | HistoryRequest} payload
+ * @returns {boolean} Whether the message was sent.
  */
 function sendWebsocketMessage(type, payload) {
     if (ws?.readyState !== WebSocket.OPEN) {
         console.log('WebSocket is not connected');
         updateConnectionStatus('disconnected');
-        return;
+        return false;
     }
 
     ws.send(
@@ -310,6 +322,7 @@ function sendWebsocketMessage(type, payload) {
             payload,
         }),
     );
+    return true;
 }
 
 /**
@@ -344,8 +357,9 @@ function sendChatMessage() {
         return;
     }
 
+    // Commands are never wrapped in a direct message.
     const player = directMessageManager.getPlayer();
-    if (player) {
+    if (player && !message.startsWith('/')) {
         message = `/w ${player.playerName} ${message}`;
     }
 
@@ -358,7 +372,10 @@ function sendChatMessage() {
 
     console.log(`Sending chat message: ${message}`);
 
-    sendWebsocketMessage('chat', message);
+    if (!sendWebsocketMessage('chat', message)) {
+        // Keep the message so it can be sent after reconnecting.
+        return;
+    }
     chatInputElement.value = '';
 
     // Keep focus on input to prevent keyboard from disappearing on mobile

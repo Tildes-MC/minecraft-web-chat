@@ -29,7 +29,9 @@ function playerInfoEquals(a, b) {
     return (
         a.playerId === b.playerId &&
         a.playerName === b.playerName &&
-        a.playerDisplayName === b.playerDisplayName &&
+        // Components are parsed from JSON every update, so compare by value.
+        JSON.stringify(a.playerDisplayName) ===
+            JSON.stringify(b.playerDisplayName) &&
         a.playerTextureUrl === b.playerTextureUrl
     );
 }
@@ -118,7 +120,7 @@ class PlayerList {
         for (const player of updatedPlayers) {
             const existingPlayer = this.#players.get(player.playerId);
             const element = existingPlayer
-                ? this.#updatePlayerElement(existingPlayer)
+                ? this.#updatePlayerElement(existingPlayer.element, player)
                 : fragment.appendChild(this.#createPlayerElement(player));
 
             this.#players.set(player.playerId, {
@@ -144,13 +146,14 @@ class PlayerList {
     /**
      * Updates a player's DOM element.
      *
-     * @param {StoredPlayerInfo} player - The player data to update.
+     * @param {HTMLLIElement} element - The player's existing element.
+     * @param {PlayerInfo} player - The new player data.
      * @returns {HTMLLIElement} The updated element.
      */
-    #updatePlayerElement(player) {
+    #updatePlayerElement(element, player) {
         // Update the existing element if properties have changed.
         const headContainer = /** @type {HTMLDivElement | null} */ (
-            player.element.querySelector('.player-head-container')
+            element.querySelector('.player-head-container')
         );
         if (headContainer) {
             headContainer.title = `${formatComponentToString(
@@ -159,21 +162,21 @@ class PlayerList {
         }
 
         const headImg = /** @type {HTMLImageElement | null} */ (
-            player.element.querySelector('.player-head')
+            element.querySelector('.player-head')
         );
         if (headImg) {
             headImg.src = player.playerTextureUrl;
         }
 
         const headOverlay = /** @type {HTMLImageElement | null} */ (
-            player.element.querySelector('.player-head-overlay')
+            element.querySelector('.player-head-overlay')
         );
         if (headOverlay) {
             headOverlay.src = player.playerTextureUrl;
         }
 
         const nameSpan = /** @type {HTMLSpanElement | null} */ (
-            player.element.querySelector('.player-name')
+            element.querySelector('.player-name')
         );
         if (nameSpan) {
             nameSpan.replaceChildren(
@@ -182,7 +185,7 @@ class PlayerList {
             nameSpan.title = player.playerName;
         }
 
-        return player.element;
+        return element;
     }
 
     /**
@@ -225,6 +228,7 @@ class PlayerList {
         // Create and configure the player's display name span.
         const nameSpan = document.createElement('span');
         nameSpan.className = 'player-name';
+        nameSpan.title = player.playerName;
         nameSpan.replaceChildren(formatMessage(player.playerDisplayName, {}));
 
         // Specifically for aria labels show both playerDisplayName and playerName if they are different.
@@ -292,6 +296,7 @@ class PlayerList {
 
         player.element.remove(); // Remove the element from the DOM.
         this.#players.delete(playerId); // Remove the player from the map.
+        directMessageManager.handlePlayerRemoved(playerId);
     }
 
     /**

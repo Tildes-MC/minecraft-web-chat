@@ -77,6 +77,12 @@ public class WebchatClient implements ClientModInitializer {
 
         // System messages (joins, leaves, deaths, etc.)
         ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
+            // Action bar text isn't part of the chat, and some servers update
+            // it constantly.
+            if (overlay) {
+                return;
+            }
+
             try {
                 WebsocketJsonMessage chatMessage =
                     WebsocketMessageBuilder.createLiveChatMessage(

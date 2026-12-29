@@ -90,9 +90,19 @@ public class ChatMessageRepository {
         server_id = ?
     %s
     ORDER BY
-        timestamp DESC
+        timestamp DESC,
+        id DESC
     LIMIT
         ?
+    """;
+
+    // Messages can share a timestamp, so the id is needed to continue from the
+    // exact message. Without a known message id this only matches older timestamps.
+    private static final String BEFORE_MESSAGE_CONDITION = """
+    AND (timestamp, id) < (?, (
+        SELECT MIN(id) FROM messages
+        WHERE server_id = ? AND timestamp = ? AND message_id = ?
+    ))
     """;
 
     private static final String V2_MIGRATION_QUERY = """
@@ -267,13 +277,14 @@ public class ChatMessageRepository {
     }
 
     public List<WebsocketJsonMessage> getMessages(String serverId, int limit) {
-        return getMessages(serverId, limit, null);
+        return getMessages(serverId, limit, null, null);
     }
 
     public List<WebsocketJsonMessage> getMessages(
         String serverId,
         int limit,
-        Long beforeTimestamp
+        Long beforeTimestamp,
+        String beforeMessageId
     ) {
         if (!initialized || dataSource == null) {
             LOGGER.warn(
@@ -284,7 +295,7 @@ public class ChatMessageRepository {
         List<WebsocketJsonMessage> messages = new ArrayList<>();
 
         String query = BASE_GET_MESSAGE_QUERY.formatted(
-            beforeTimestamp != null ? "AND timestamp < ?" : ""
+            beforeTimestamp != null ? BEFORE_MESSAGE_CONDITION : ""
         );
 
         try (
@@ -295,7 +306,10 @@ public class ChatMessageRepository {
 
             if (beforeTimestamp != null) {
                 stmt.setLong(2, beforeTimestamp);
-                stmt.setInt(3, limit);
+                stmt.setString(3, serverId);
+                stmt.setLong(4, beforeTimestamp);
+                stmt.setString(5, beforeMessageId);
+                stmt.setInt(6, limit);
             } else {
                 stmt.setInt(2, limit);
             }

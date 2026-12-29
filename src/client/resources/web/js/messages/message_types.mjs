@@ -40,6 +40,7 @@
  *   type: 'historyMetaData',
  *   payload: {
  *     oldestMessageTimestamp: number,
+ *     oldestMessageId?: string,
  *     moreHistoryAvailable: boolean,
  *   }
  * }} HistoryMetaData
