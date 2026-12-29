@@ -89,6 +89,9 @@ java {
 
 
 jar {
+	// Keep this from colliding with shadowJar, which produces the release jar
+	archiveClassifier.set("thin")
+
 	from("LICENSE") {
 		rename { original -> "${original}_${archiveBaseName}" }
 	}

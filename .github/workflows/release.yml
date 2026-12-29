@@ -1,0 +1,87 @@
+# Publishing a GitHub release builds the jar from the release's tag, attaches it
+# to the release, and uploads it to Modrinth and CurseForge with the same notes.
+# The Modrinth page is then updated from readme.md. CurseForge has no API for that.
+# A platform is skipped if its token secret is not set.
+
+name: Release
+on:
+    release:
+        types: [published]
+
+permissions:
+    contents: write
+
+jobs:
+    publish:
+        runs-on: ubuntu-24.04
+        env:
+            JAVA_VERSION: 25
+            TAG: ${{ github.event.release.tag_name }}
+        steps:
+            - name: checkout repository
+              uses: actions/checkout@v4
+            - name: setup jdk ${{ env.JAVA_VERSION }}
+              uses: actions/setup-java@v4
+              with:
+                  java-version: ${{ env.JAVA_VERSION }}
+                  distribution: 'microsoft'
+            - name: setup gradle
+              uses: gradle/actions/setup-gradle@v4
+            - name: build
+              run: ./gradlew build
+            - name: verify jar
+              id: verify
+              run: |
+                  version="${TAG#v}"
+                  jar="build/libs/web-chat-$version.jar"
+                  if [ ! -f "$jar" ]; then
+                      echo "::error::$jar not found. Does tag $TAG match mod_version in dependencies.gradle?"
+                      exit 1
+                  fi
+                  unzip -l "$jar" > "$RUNNER_TEMP/contents.txt"
+                  if ! grep -q dev/creesch/shadow "$RUNNER_TEMP/contents.txt"; then
+                      echo "::error::$jar is missing its bundled dependencies"
+                      exit 1
+                  fi
+                  echo "version=$version" >> "$GITHUB_OUTPUT"
+            - name: publish
+              # v3.3.2, pinned to a commit because this step receives the upload tokens
+              uses: Kira-NT/mc-publish@c23376546a97f5ba7984e94445da359459b14419
+              with:
+                  files: build/libs/web-chat-${{ steps.verify.outputs.version }}.jar
+                  name: Web Chat ${{ steps.verify.outputs.version }}
+                  version: ${{ steps.verify.outputs.version }}
+                  github-token: ${{ secrets.GITHUB_TOKEN }}
+                  modrinth-id: web-chat
+                  modrinth-token: ${{ secrets.MODRINTH_TOKEN }}
+                  curseforge-id: 1167789
+                  curseforge-token: ${{ secrets.CURSEFORGE_TOKEN }}
+                  # Listed here because YACL's mod id is not its project slug
+                  dependencies: |
+                      fabric-api(required)
+                      yacl(required)
+                      modmenu(optional)
+            - name: update modrinth description
+              if: ${{ !github.event.release.prerelease }}
+              env:
+                  MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+              run: |
+                  if [ -z "$MODRINTH_TOKEN" ]; then
+                      echo "MODRINTH_TOKEN is not set, skipping"
+                      exit 0
+                  fi
+                  # Drop the title, icon and downloads line, then make relative links absolute
+                  export RAW_URL="https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$TAG"
+                  sed '1,/^\*\*Downloads\*\*/d' readme.md \
+                      | perl -pe 's{\]\((?!https?://|#|mailto:)}{]($ENV{RAW_URL}/}g' \
+                      > "$RUNNER_TEMP/description.md"
+                  if ! grep -q '[^[:space:]]' "$RUNNER_TEMP/description.md"; then
+                      echo "::error::Description is empty. Was the Downloads line removed from readme.md?"
+                      exit 1
+                  fi
+                  jq -n --rawfile body "$RUNNER_TEMP/description.md" '{body: $body}' \
+                      | curl --fail-with-body -sS -X PATCH https://api.modrinth.com/v2/project/web-chat \
+                          -H "Authorization: $MODRINTH_TOKEN" \
+                          -H "User-Agent: $GITHUB_REPOSITORY" \
+                          -H 'Content-Type: application/json' \
+                          --data-binary @-
