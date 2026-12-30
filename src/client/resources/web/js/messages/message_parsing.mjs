@@ -979,17 +979,11 @@ function shadowColorToCSSColor(shadow_color) {
 
 // Imitates Minecraft's obfuscated text.
 export function initializeObfuscation() {
-    const chars = `
-        ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789
-        ¡¢£¤¥¦§¨©ª«¬®¯°±²³´µ¶·¸¹º»¼½¾¿
-        ⒶⒷⒸⒹⒺⒻⒼⒽⒾⒿⓀⓁⓂⓃⓄⓅⓆⓇⓈⓉⓊⓋⓌⓍⓎⓏ
-        ☠☮☯☪☭☢☣☤☥☦☧☨☩☪☫☬☭
-        ☰☱☲☳☴☵☶☷
-        ☸☹☺☻☼☽☾☿
-        ✈✉✎✏✐✑✒✓✔✕✖✗✘✙✚✛✜✝✞✟
-        ℃℉℗℘ℙℚℛℜℝ℞℟
-        ™Ⓡ©
-    `.replace(/[\n\s]/g, ''); // Remove unnecessary whitespace and newlines so we can have a nicely formatted template literal.
+    // Use visible ASCII glyphs supported by JetBrains Mono. Fallback fonts
+    // have different widths and line heights, which makes surrounding chat reflow.
+    const chars = Array.from({ length: 94 }, (_, index) =>
+        String.fromCharCode(index + 33),
+    ).join('');
     const charsLength = chars.length;
     const maxElements = 100; // Limit number of obfuscated elements
 
