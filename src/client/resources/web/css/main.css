@@ -181,8 +181,15 @@ body {
     gap: 0.35rem;
 }
 
-#qr-button {
-    margin: 0 -0.25rem 0 auto;
+.header-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    margin-left: auto;
+}
+
+.header-actions button {
+    margin: 0;
     padding: 0.25rem;
     display: flex;
     border: none;
@@ -191,11 +198,16 @@ body {
     cursor: pointer;
 }
 
-#qr-button:hover {
+.header-actions button:hover {
     background-color: rgba(255, 255, 255, 0.1);
 }
 
-#qr-button img {
+.header-actions button:disabled {
+    cursor: default;
+    opacity: 0.5;
+}
+
+.header-actions button img {
     width: 1.25rem;
     height: 1.25rem;
 }
