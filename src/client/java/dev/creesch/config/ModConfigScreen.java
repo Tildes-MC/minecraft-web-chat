@@ -30,7 +30,8 @@ public class ModConfigScreen {
                                         Component.literal(
                                             "Enable ping on username.\n" +
                                                 "This will ping the browser window any time a player's username appears in the chat " +
-                                                "(case insensitive)."
+                                                "(case insensitive).\n\n" +
+                                                "Supports system notifications when enabled in your browser."
                                         )
                                     )
                                 )
