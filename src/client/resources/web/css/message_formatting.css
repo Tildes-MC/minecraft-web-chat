@@ -86,4 +86,6 @@
 
 .mc-obfuscated {
     display: inline-block;
+    /* Prevent punctuation from changing line breaks during animation. */
+    word-break: break-all;
 }
