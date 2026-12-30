@@ -421,6 +421,19 @@ body {
     background-color: rgb(100, 100, 100);
 }
 
+/* Marks the message after which the reader stopped when scrolling up. */
+#last-read-marker {
+    display: none;
+    flex-shrink: 0;
+    height: 2px;
+    margin: 0.5rem 0;
+    background-color: #f44336;
+}
+
+#last-read-marker.visible {
+    display: block;
+}
+
 .message {
     position: relative;
     padding: 0.5rem;

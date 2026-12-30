@@ -49,6 +49,8 @@ class MessageList {
     #historyLoaderElement;
     /** @type {HTMLButtonElement} */
     #skipToPresentButton;
+    /** @type {HTMLDivElement} */
+    #lastReadMarkerElement;
 
     // Tracks messages already shown, to prevent duplication on server join.
     /** @type {Set<string>} */
@@ -75,11 +77,18 @@ class MessageList {
      * @param {HTMLElement} messagesElement
      * @param {HTMLDivElement} historyLoaderElement
      * @param {HTMLButtonElement} skipToPresentButton
+     * @param {HTMLDivElement} lastReadMarkerElement
      */
-    constructor(messagesElement, historyLoaderElement, skipToPresentButton) {
+    constructor(
+        messagesElement,
+        historyLoaderElement,
+        skipToPresentButton,
+        lastReadMarkerElement,
+    ) {
         this.#messagesElement = messagesElement;
         this.#historyLoaderElement = historyLoaderElement;
         this.#skipToPresentButton = skipToPresentButton;
+        this.#lastReadMarkerElement = lastReadMarkerElement;
 
         this.#messagesElement.addEventListener('scroll', () =>
             this.#handleScroll(),
@@ -163,6 +172,7 @@ class MessageList {
         this.#isLoadingHistory = false;
         this.#historyLoaderElement.style.display = 'none';
         this.#oldestMessage = null;
+        this.#clearLastReadMarker();
 
         this.#messagesElement
             .querySelectorAll('.message')
@@ -199,10 +209,15 @@ class MessageList {
     }
 
     #handleScroll() {
+        const distanceFromBottom = this.#distanceFromBottom();
         this.#skipToPresentButton.style.display =
-            this.#distanceFromBottom() > SKIP_BUTTON_THRESHOLD
-                ? 'block'
-                : 'none';
+            distanceFromBottom > SKIP_BUTTON_THRESHOLD ? 'block' : 'none';
+
+        if (distanceFromBottom <= BOTTOM_THRESHOLD) {
+            this.#clearLastReadMarker();
+        } else {
+            this.#setLastReadMarker();
+        }
 
         if (this.#scrollDebounceTimer) {
             clearTimeout(this.#scrollDebounceTimer);
@@ -248,7 +263,42 @@ class MessageList {
     }
 
     #scrollToBottom() {
+        this.#clearLastReadMarker();
         this.#messagesElement.scrollTop = this.#messagesElement.scrollHeight;
+    }
+
+    #clearLastReadMarker() {
+        this.#lastReadMarkerElement.classList.remove('visible');
+    }
+
+    /**
+     * Put the divider after the last visible message, unless it is already
+     * placed: it shows where reading stopped, rather than following the
+     * viewport as the user scrolls. The divider stays in the message flow when
+     * older history is loaded or new messages are appended below it.
+     */
+    #setLastReadMarker() {
+        if (this.#lastReadMarkerElement.classList.contains('visible')) {
+            return;
+        }
+
+        // Search from the newest message, as the reader is usually near it.
+        const newestFirst = Array.from(
+            this.#messagesElement.querySelectorAll('.message'),
+        ).reverse();
+        const viewport = this.#messagesElement.getBoundingClientRect();
+        const lastVisibleMessage = newestFirst.find((messageElement) => {
+            const bounds = messageElement.getBoundingClientRect();
+            return bounds.top < viewport.bottom && bounds.bottom > viewport.top;
+        });
+
+        // There is nothing unread to mark when the newest message is visible.
+        if (!lastVisibleMessage || lastVisibleMessage === newestFirst[0]) {
+            return;
+        }
+
+        lastVisibleMessage.after(this.#lastReadMarkerElement);
+        this.#lastReadMarkerElement.classList.add('visible');
     }
 
     /**
@@ -354,6 +404,11 @@ class MessageList {
      */
     #insertLiveMessage(messageElement) {
         const wasPinnedToBottom = this.#isPinnedToBottom();
+        if (!wasPinnedToBottom) {
+            // A message can arrive before the next scroll event. Capture the
+            // reading position before appending so the divider remains useful.
+            this.#setLastReadMarker();
+        }
         this.#messagesElement.appendChild(messageElement);
         if (wasPinnedToBottom) {
             this.#scrollToBottom();
@@ -371,9 +426,13 @@ const historyLoaderElement = /** @type {HTMLDivElement} */ (
 const skipToPresentButton = /** @type {HTMLButtonElement} */ (
     querySelectorWithAssertion('#skip-to-present')
 );
+const lastReadMarkerElement = /** @type {HTMLDivElement} */ (
+    querySelectorWithAssertion('#last-read-marker')
+);
 
 export const messageList = new MessageList(
     messagesElement,
     historyLoaderElement,
     skipToPresentButton,
+    lastReadMarkerElement,
 );
