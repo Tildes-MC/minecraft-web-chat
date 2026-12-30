@@ -52,6 +52,9 @@ class MessageList {
     /** @type {HTMLDivElement} */
     #lastReadMarkerElement;
 
+    // Whether messages arrived that the reader has not caught up with yet.
+    #hasUnread = false;
+
     // Tracks messages already shown, to prevent duplication on server join.
     /** @type {Set<string>} */
     #displayedIds = new Set();
@@ -96,6 +99,12 @@ class MessageList {
         this.#skipToPresentButton.addEventListener('click', () =>
             this.#scrollToBottom(),
         );
+        // Whatever was on screen when the page gets hidden has been read.
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) {
+                this.#markReadIfCaughtUp();
+            }
+        });
     }
 
     /**
@@ -128,6 +137,10 @@ class MessageList {
         }
         this.#displayedIds.add(message.payload.uuid);
 
+        // Animation frames are paused while the page is hidden, so by the time
+        // the message is inserted the page is visible again.
+        const arrivedWhileHidden = document.hidden;
+
         requestAnimationFrame(() => {
             const messageElement = this.#buildMessageElement(message);
             if (messageElement === null) {
@@ -137,11 +150,20 @@ class MessageList {
             if (message.payload.history) {
                 this.#insertHistoryMessage(messageElement);
             } else {
-                this.#insertLiveMessage(messageElement);
+                this.#insertLiveMessage(messageElement, arrivedWhileHidden);
             }
         });
 
         return true;
+    }
+
+    /**
+     * Jump to the newest message and drop the last read marker. Used when the
+     * user sends a message, as they are then taking part in the present.
+     */
+    returnToPresent() {
+        this.#clearLastReadMarker();
+        this.#scrollToBottom();
     }
 
     /**
@@ -209,14 +231,13 @@ class MessageList {
     }
 
     #handleScroll() {
-        const distanceFromBottom = this.#distanceFromBottom();
         this.#skipToPresentButton.style.display =
-            distanceFromBottom > SKIP_BUTTON_THRESHOLD ? 'block' : 'none';
+            this.#distanceFromBottom() > SKIP_BUTTON_THRESHOLD
+                ? 'block'
+                : 'none';
 
-        if (distanceFromBottom <= BOTTOM_THRESHOLD) {
-            this.#clearLastReadMarker();
-        } else {
-            this.#setLastReadMarker();
+        if (!document.hidden) {
+            this.#markReadIfCaughtUp();
         }
 
         if (this.#scrollDebounceTimer) {
@@ -263,42 +284,23 @@ class MessageList {
     }
 
     #scrollToBottom() {
-        this.#clearLastReadMarker();
         this.#messagesElement.scrollTop = this.#messagesElement.scrollHeight;
     }
 
     #clearLastReadMarker() {
+        this.#hasUnread = false;
         this.#lastReadMarkerElement.classList.remove('visible');
     }
 
     /**
-     * Put the divider after the last visible message, unless it is already
-     * placed: it shows where reading stopped, rather than following the
-     * viewport as the user scrolls. The divider stays in the message flow when
-     * older history is loaded or new messages are appended below it.
+     * Treat everything as read once the newest message is on screen. The
+     * divider stays where it is, so the reader can still see what was new,
+     * until the next unread message moves it.
      */
-    #setLastReadMarker() {
-        if (this.#lastReadMarkerElement.classList.contains('visible')) {
-            return;
+    #markReadIfCaughtUp() {
+        if (this.#isPinnedToBottom()) {
+            this.#hasUnread = false;
         }
-
-        // Search from the newest message, as the reader is usually near it.
-        const newestFirst = Array.from(
-            this.#messagesElement.querySelectorAll('.message'),
-        ).reverse();
-        const viewport = this.#messagesElement.getBoundingClientRect();
-        const lastVisibleMessage = newestFirst.find((messageElement) => {
-            const bounds = messageElement.getBoundingClientRect();
-            return bounds.top < viewport.bottom && bounds.bottom > viewport.top;
-        });
-
-        // There is nothing unread to mark when the newest message is visible.
-        if (!lastVisibleMessage || lastVisibleMessage === newestFirst[0]) {
-            return;
-        }
-
-        lastVisibleMessage.after(this.#lastReadMarkerElement);
-        this.#lastReadMarkerElement.classList.add('visible');
     }
 
     /**
@@ -399,15 +401,18 @@ class MessageList {
 
     /**
      * Append a new live message to the bottom, following it only when the user
-     * is already there so that reading history isn't interrupted.
+     * is already there so that reading history isn't interrupted. The first
+     * message the user doesn't get to see is preceded by the last read marker.
      * @param {HTMLElement} messageElement
+     * @param {boolean} arrivedWhileHidden
      */
-    #insertLiveMessage(messageElement) {
+    #insertLiveMessage(messageElement, arrivedWhileHidden) {
         const wasPinnedToBottom = this.#isPinnedToBottom();
-        if (!wasPinnedToBottom) {
-            // A message can arrive before the next scroll event. Capture the
-            // reading position before appending so the divider remains useful.
-            this.#setLastReadMarker();
+        const isUnread = arrivedWhileHidden || !wasPinnedToBottom;
+        if (isUnread && !this.#hasUnread) {
+            this.#hasUnread = true;
+            this.#messagesElement.appendChild(this.#lastReadMarkerElement);
+            this.#lastReadMarkerElement.classList.add('visible');
         }
         this.#messagesElement.appendChild(messageElement);
         if (wasPinnedToBottom) {

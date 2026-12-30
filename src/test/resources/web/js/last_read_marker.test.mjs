@@ -7,115 +7,32 @@ const messagesElement = /** @type {HTMLElement} */ (
 const lastReadMarker = /** @type {HTMLDivElement} */ (
     document.querySelector('#last-read-marker')
 );
-const skipToPresentButton = /** @type {HTMLButtonElement} */ (
-    document.querySelector('#skip-to-present')
-);
-
-const MESSAGE_HEIGHT = 40;
-const MESSAGE_COUNT = 25;
+const SCROLL_HEIGHT = 1000;
 const VIEWPORT_HEIGHT = 300;
-const originalGetBoundingClientRect = messagesElement.getBoundingClientRect;
+const BOTTOM = SCROLL_HEIGHT - VIEWPORT_HEIGHT;
+
+let nextId = 0;
 
 /**
- * @param {number} top
- * @param {number} height
- * @returns {DOMRect}
- */
-function makeRect(top, height) {
-    return {
-        x: 0,
-        y: top,
-        top,
-        bottom: top + height,
-        left: 0,
-        right: 800,
-        width: 800,
-        height,
-        toJSON: () => ({}),
-    };
-}
-
-function addMessages() {
-    for (let index = 0; index < MESSAGE_COUNT; index++) {
-        const messageElement = document.createElement('article');
-        messageElement.classList.add('message');
-        messageElement.textContent = `Message ${index}`;
-        messagesElement.appendChild(messageElement);
-    }
-}
-
-/**
- * Set up scroll metrics and geometry that jsdom does not calculate itself.
+ * Set up scroll metrics that jsdom does not calculate itself.
  * @param {number} scrollTop
  */
 function scrollTo(scrollTop) {
-    Object.defineProperty(messagesElement, 'scrollHeight', {
-        configurable: true,
-        value: MESSAGE_COUNT * MESSAGE_HEIGHT,
-    });
-    Object.defineProperty(messagesElement, 'clientHeight', {
-        configurable: true,
-        value: VIEWPORT_HEIGHT,
-    });
-    Object.defineProperty(messagesElement, 'scrollTop', {
-        configurable: true,
-        writable: true,
-        value: scrollTop,
-    });
-    messagesElement.getBoundingClientRect = () => makeRect(0, VIEWPORT_HEIGHT);
-    messagesElement.querySelectorAll('.message').forEach((element, index) => {
-        element.getBoundingClientRect = () =>
-            makeRect(
-                index * MESSAGE_HEIGHT - messagesElement.scrollTop,
-                MESSAGE_HEIGHT,
-            );
-    });
+    messagesElement.scrollTop = scrollTop;
     messagesElement.dispatchEvent(new Event('scroll'));
 }
 
-beforeEach(() => {
-    messageList.clear();
-    addMessages();
-});
+/** @param {boolean} hidden */
+function setHidden(hidden) {
+    Object.defineProperty(document, 'hidden', {
+        configurable: true,
+        value: hidden,
+    });
+    document.dispatchEvent(new Event('visibilitychange'));
+}
 
-afterEach(() => {
-    messageList.clear();
-    Reflect.deleteProperty(messagesElement, 'scrollHeight');
-    Reflect.deleteProperty(messagesElement, 'clientHeight');
-    Reflect.deleteProperty(messagesElement, 'scrollTop');
-    messagesElement.getBoundingClientRect = originalGetBoundingClientRect;
-});
-
-test('the marker stays at the last reading position while scrolling', () => {
-    scrollTo(500);
-
-    expect(lastReadMarker.classList.contains('visible')).toBe(true);
-    const markedMessage = lastReadMarker.previousElementSibling;
-    expect(markedMessage?.textContent).toBe('Message 19');
-
-    scrollTo(100);
-
-    expect(lastReadMarker.classList.contains('visible')).toBe(true);
-    expect(lastReadMarker.previousElementSibling).toBe(markedMessage);
-});
-
-test('the marker clears at the present and when skipping to it', () => {
-    scrollTo(500);
-    expect(lastReadMarker.classList.contains('visible')).toBe(true);
-
-    scrollTo(700);
-    expect(lastReadMarker.classList.contains('visible')).toBe(false);
-
-    scrollTo(500);
-    skipToPresentButton.click();
-    expect(lastReadMarker.classList.contains('visible')).toBe(false);
-    expect(messagesElement.scrollTop).toBe(MESSAGE_COUNT * MESSAGE_HEIGHT);
-});
-
-test('new messages arrive below the existing marker', async () => {
-    scrollTo(500);
-    const markedMessage = lastReadMarker.previousElementSibling;
-
+/** @param {string} text */
+function receiveMessage(text) {
     messageList.addMessage({
         type: 'chatMessage',
         timestamp: 0,
@@ -124,20 +41,109 @@ test('new messages arrive below the existing marker', async () => {
         modVersion: '',
         payload: {
             history: false,
-            component: { text: 'New message' },
+            component: { text },
             translations: {},
-            uuid: 'new-message',
+            uuid: `message-${nextId++}`,
             isPing: false,
             notify: false,
         },
     });
+}
+
+async function nextFrame() {
     await new Promise((resolve) =>
         requestAnimationFrame(() => resolve(undefined)),
     );
+}
 
-    expect(lastReadMarker.classList.contains('visible')).toBe(true);
-    expect(lastReadMarker.previousElementSibling).toBe(markedMessage);
-    expect(messagesElement.lastElementChild?.textContent).toContain(
-        'New message',
-    );
+function isMarkerVisible() {
+    return lastReadMarker.classList.contains('visible');
+}
+
+function firstUnreadText() {
+    return lastReadMarker.nextElementSibling?.lastElementChild?.textContent;
+}
+
+beforeEach(async () => {
+    Object.defineProperty(messagesElement, 'scrollHeight', {
+        configurable: true,
+        value: SCROLL_HEIGHT,
+    });
+    Object.defineProperty(messagesElement, 'clientHeight', {
+        configurable: true,
+        value: VIEWPORT_HEIGHT,
+    });
+    Object.defineProperty(messagesElement, 'scrollTop', {
+        configurable: true,
+        writable: true,
+        value: BOTTOM,
+    });
+    messageList.clear();
+    receiveMessage('Read');
+    await nextFrame();
+});
+
+afterEach(() => {
+    messageList.clear();
+    Reflect.deleteProperty(document, 'hidden');
+    Reflect.deleteProperty(messagesElement, 'scrollHeight');
+    Reflect.deleteProperty(messagesElement, 'clientHeight');
+    Reflect.deleteProperty(messagesElement, 'scrollTop');
+});
+
+test('scrolling up alone does not show the marker', () => {
+    scrollTo(100);
+    expect(isMarkerVisible()).toBe(false);
+});
+
+test('messages read as they arrive do not show the marker', async () => {
+    receiveMessage('Seen');
+    await nextFrame();
+    expect(isMarkerVisible()).toBe(false);
+});
+
+test('the marker stays above the first message missed while scrolled up', async () => {
+    scrollTo(100);
+    receiveMessage('First');
+    receiveMessage('Second');
+    await nextFrame();
+
+    expect(isMarkerVisible()).toBe(true);
+    expect(firstUnreadText()).toBe('First');
+});
+
+test('the marker shows messages missed while the page was hidden', async () => {
+    setHidden(true);
+    receiveMessage('First');
+    receiveMessage('Second');
+    setHidden(false);
+    await nextFrame();
+
+    expect(isMarkerVisible()).toBe(true);
+    expect(firstUnreadText()).toBe('First');
+});
+
+test('the marker remains after catching up and moves for the next unread message', async () => {
+    scrollTo(100);
+    receiveMessage('First');
+    await nextFrame();
+
+    scrollTo(BOTTOM);
+    expect(isMarkerVisible()).toBe(true);
+    expect(firstUnreadText()).toBe('First');
+
+    scrollTo(100);
+    receiveMessage('Second');
+    await nextFrame();
+    expect(firstUnreadText()).toBe('Second');
+});
+
+test('returning to the present clears the marker', async () => {
+    scrollTo(100);
+    receiveMessage('First');
+    await nextFrame();
+
+    messageList.returnToPresent();
+    expect(isMarkerVisible()).toBe(false);
+    expect(messagesElement.scrollTop).toBe(SCROLL_HEIGHT);
 });

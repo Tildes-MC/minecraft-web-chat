@@ -403,6 +403,7 @@ function sendChatMessage() {
         return;
     }
     chatInputElement.value = '';
+    messageList.returnToPresent();
 
     // Keep focus on input to prevent keyboard from disappearing on mobile
     chatInputElement.focus();
