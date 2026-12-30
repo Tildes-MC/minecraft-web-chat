@@ -2,7 +2,10 @@
 'use strict';
 
 import { querySelectorWithAssertion } from './utils.mjs';
-import { initializeObfuscation } from './messages/message_parsing.mjs';
+import {
+    formatMessage,
+    initializeObfuscation,
+} from './messages/message_parsing.mjs';
 import { serverInfo } from './managers/server_info.mjs';
 import { playerList, toggleSidebar } from './managers/player_list.mjs';
 import { directMessageManager } from './managers/direct_message.mjs';
@@ -11,6 +14,10 @@ import { faviconManager } from './managers/favicon_manager.mjs';
 import { tabListManager } from './managers/tab_list_manager.mjs';
 import { messageList } from './managers/message_list.mjs';
 import { setupQrButton } from './managers/qr_button.mjs';
+import {
+    notificationManager,
+    setupNotificationButton,
+} from './managers/notification_manager.mjs';
 
 /**
  * Import all types we might need
@@ -91,6 +98,7 @@ messageList.init((limit, before, beforeId) => {
 });
 
 setupQrButton();
+setupNotificationButton();
 
 clearRecipientElement.addEventListener('click', () => {
     directMessageManager.clearPlayer();
@@ -276,6 +284,24 @@ function connect() {
                     // messages, never for backfilled history.
                     if (isNew && !message.payload.history) {
                         faviconManager.handleNewMessage(message.payload.isPing);
+
+                        // The server sets notify only for pings received
+                        // while the Minecraft game window is unfocused.
+                        if (
+                            message.payload.notify &&
+                            notificationManager.isEnabled() &&
+                            document.visibilityState !== 'visible'
+                        ) {
+                            const chatContent = formatMessage(
+                                message.payload.component,
+                                message.payload.translations,
+                            );
+                            if (chatContent.textContent) {
+                                notificationManager.sendNotification(
+                                    chatContent.textContent,
+                                );
+                            }
+                        }
                     }
                     break;
                 }

@@ -82,11 +82,17 @@ public class WebsocketMessageBuilder {
             (timestamp + gson.toJson(minecraftChatJsonObject)).getBytes()
         ).toString();
 
+        boolean isPing = !fromSelf && isPing(message, client);
+        // Browser notifications are only useful when the player is away from
+        // the game as well as away from the browser tab.
+        boolean notify = isPing && !client.isWindowActive();
+
         ChatMessagePayload messageObject = ChatMessagePayload.builder()
             .history(false)
             .uuid(messageUUID)
             .component(minecraftChatJsonObject)
-            .isPing(!fromSelf && isPing(message, client))
+            .isPing(isPing)
+            .notify(notify)
             .translations(translations)
             .build();
 

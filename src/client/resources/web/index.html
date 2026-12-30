@@ -104,16 +104,30 @@
                 <h2>
                     Players Online
                     <span id="player-count" aria-live="polite">(0)</span>
-                    <button
-                        id="qr-button"
-                        aria-label="Show QR code to open on phone"
-                    >
-                        <img
-                            src="img/heroicons/qr-code.svg"
-                            alt="QR code button"
-                            title="Open in mobile"
-                        />
-                    </button>
+                    <div class="header-actions">
+                        <button
+                            id="notification-button"
+                            aria-label="Enable Notifications"
+                            aria-pressed="false"
+                            title="Enable Notifications"
+                        >
+                            <img
+                                id="notification-icon"
+                                src="img/heroicons/bell-slash.svg"
+                                alt=""
+                            />
+                        </button>
+                        <button
+                            id="qr-button"
+                            aria-label="Show QR code to open on phone"
+                        >
+                            <img
+                                src="img/heroicons/qr-code.svg"
+                                alt="QR code button"
+                                title="Open in mobile"
+                            />
+                        </button>
+                    </div>
                 </h2>
                 <ul id="player-list"></ul>
             </aside>
