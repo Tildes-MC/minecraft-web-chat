@@ -285,8 +285,10 @@ function connect() {
                     if (isNew && !message.payload.history) {
                         faviconManager.handleNewMessage(message.payload.isPing);
 
+                        // The server sets notify only for pings received
+                        // while the Minecraft game window is unfocused.
                         if (
-                            message.payload.isPing &&
+                            message.payload.notify &&
                             notificationManager.isEnabled() &&
                             document.visibilityState !== 'visible'
                         ) {

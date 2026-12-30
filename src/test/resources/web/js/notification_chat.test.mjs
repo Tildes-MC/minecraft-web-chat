@@ -36,10 +36,12 @@ beforeAll(async () => {
 
 /**
  * @param {string} uuid
- * @param {boolean} isPing
- * @param {boolean} [history]
+ * @param {{ isPing?: boolean, history?: boolean, notify?: boolean }} [options]
  */
-function chatMessage(uuid, isPing, history = false) {
+function chatMessage(
+    uuid,
+    { isPing = false, history = false, notify = false } = {},
+) {
     return JSON.stringify({
         type: 'chatMessage',
         timestamp: 1,
@@ -52,6 +54,7 @@ function chatMessage(uuid, isPing, history = false) {
             component: { text: isPing ? 'Ping message' : 'Chat message' },
             translations: {},
             isPing,
+            notify,
         },
     });
 }
@@ -65,7 +68,7 @@ function receiveMessage(data) {
     handler({ data });
 }
 
-test('only new, live ping messages produce browser notifications', async () => {
+test('only new, live pings received while the game is unfocused produce notifications', async () => {
     const button = /** @type {HTMLButtonElement} */ (
         document.querySelector('#notification-button')
     );
@@ -77,14 +80,27 @@ test('only new, live ping messages produce browser notifications', async () => {
         value: 'hidden',
     });
 
-    receiveMessage(chatMessage('ordinary', false));
+    receiveMessage(chatMessage('ordinary'));
+    receiveMessage(
+        chatMessage('focused-ping', { isPing: true, notify: false }),
+    );
     expect(notifications).toHaveLength(0);
 
-    receiveMessage(chatMessage('ping', true));
+    receiveMessage(
+        chatMessage('unfocused-ping', { isPing: true, notify: true }),
+    );
     expect(notifications).toHaveLength(1);
     expect(notifications[0]?.options.body).toBe('Ping message');
 
-    receiveMessage(chatMessage('history', true, true));
-    receiveMessage(chatMessage('ping', true));
+    receiveMessage(
+        chatMessage('history', {
+            isPing: true,
+            history: true,
+            notify: true,
+        }),
+    );
+    receiveMessage(
+        chatMessage('unfocused-ping', { isPing: true, notify: true }),
+    );
     expect(notifications).toHaveLength(1);
 });
