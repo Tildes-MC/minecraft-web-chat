@@ -7,7 +7,7 @@ ext {
     loom_version = '1.20.2'
 
     // Mod Properties
-    mod_version = '1.11.0'
+    mod_version = '1.11.1'
     maven_group = 'dev.creesch'
     archives_base_name = 'web-chat'
 
